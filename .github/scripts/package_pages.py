@@ -30,4 +30,4 @@ with tarfile.open(archive_path, 'r:') as archive:
         actual[name] = hashlib.sha256(stream.read()).hexdigest()
     if actual != manifest:
         raise SystemExit('pages_archive_manifest_mismatch')
-print('standard_pages_archive_verified files=24 security_txt=present')
+print(f'standard_pages_archive_verified files={len(manifest)} security_txt=present')

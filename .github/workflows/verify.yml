@@ -14,8 +14,8 @@ jobs:
           persist-credentials: false
       - name: Verify exact static bytes, original brand and internal links
         run: python3 .github/scripts/verify_site.py
-      - name: Reject accidental changes to the reviewed restored site
-        run: test "$(git rev-parse HEAD:site)" = 5f2a93971449dd52e9c90c40f49495024d40d8ae
+      - name: Test release boundary and immutability
+        run: python3 .github/scripts/test_release_policy.py
       - name: Validate workflow syntax
         run: |
           curl --fail --silent --show-error --location \
