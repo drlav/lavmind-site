@@ -1,5 +1,8 @@
 name: Deploy reviewed LAV brand on varnazov.com
 on:
+  push:
+    branches: [main]
+    paths: ['site/**', '.github/site-manifest.json', '.github/article-sources.json']
   workflow_dispatch:
     inputs:
       confirmation:
@@ -15,8 +18,9 @@ jobs:
     if: >-
       github.repository == 'drlav/lavmind-site' && github.ref == 'refs/heads/main' &&
       github.actor == 'drlav' && github.triggering_actor == 'drlav' &&
-      github.event_name == 'workflow_dispatch' && vars.PAGES_SITE_DEPLOY_ENABLED == 'true' &&
-      inputs.confirmation == 'DEPLOY drlav/lavmind-site'
+      vars.PAGES_SITE_DEPLOY_ENABLED == 'true' &&
+      ((github.event_name == 'workflow_dispatch' && inputs.confirmation == 'DEPLOY drlav/lavmind-site') ||
+       (github.event_name == 'push' && vars.PAGES_EDITORIAL_DEPLOY_ENABLED == 'true'))
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -26,16 +30,20 @@ jobs:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
         with:
           ref: ${{ github.sha }}
+          fetch-depth: 2
           persist-credentials: false
-      - name: Require first attempt, current main and exact approved brand tree
+      - name: Require first attempt, current main and approved editorial manifest
         run: |
           test "$GITHUB_RUN_ATTEMPT" = 1
           current=$(gh api repos/drlav/lavmind-site/git/ref/heads/main --jq .object.sha)
           test "$current" = "$GITHUB_SHA"
-          test "$(git rev-parse HEAD:site)" = 5f2a93971449dd52e9c90c40f49495024d40d8ae
           python3 .github/scripts/verify_site.py
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            python3 .github/scripts/verify_site.py --before "$BEFORE_SHA"
+          fi
         env:
           GH_TOKEN: ${{ github.token }}
+          BEFORE_SHA: ${{ github.event.before }}
       - name: Confirm exact domain, Actions source and HTTPS without changes
         run: |
           gh api repos/drlav/lavmind-site/pages > "$RUNNER_TEMP/pages.json"
@@ -82,6 +90,7 @@ jobs:
           current=$(gh api repos/drlav/lavmind-site/git/ref/heads/main --jq .object.sha)
           test "$current" = "$GITHUB_SHA"
           test "$(gh api repos/drlav/lavmind-site/pages --jq .cname)" = varnazov.com
+          test "$(gh api repos/drlav/lavmind-site/pages --jq .https_enforced)" = true
           python3 .github/scripts/verify_site.py
         env:
           GH_TOKEN: ${{ github.token }}

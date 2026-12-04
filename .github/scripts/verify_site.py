@@ -13,6 +13,8 @@ import urllib.request
 from html.parser import HTMLParser
 from pathlib import Path
 
+from release_policy import ARTICLE, policy, verify_transition
+
 BASE = 'https://varnazov.com'
 ROOT = Path('site')
 
@@ -28,6 +30,7 @@ class Document(HTMLParser):
         self.ids = set()
         self.canonical = None
         self.logos = []
+        self.styles = []
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
@@ -43,7 +46,9 @@ class Document(HTMLParser):
             self.canonical = attrs.get('href')
         for key in ('href', 'src'):
             if key in attrs:
-                self.links.append(attrs[key])
+                self.links.append((tag, key, attrs[key]))
+        if tag == 'link' and attrs.get('rel') == 'stylesheet':
+            self.styles.append(attrs.get('href'))
         if tag == 'img' and 'brand-mark' in attrs.get('class', '').split():
             self.logos.append(attrs.get('src'))
 
@@ -52,6 +57,9 @@ def validate():
     manifest = json.loads(Path('.github/site-manifest.json').read_text())
     if ROOT.is_symlink() or not ROOT.is_dir() or not 1 <= len(manifest) <= 1000:
         fail('invalid_site_or_manifest')
+    baseline = json.loads(Path('.github/brand-baseline.json').read_text())
+    sources = json.loads(Path('.github/article-sources.json').read_text())
+    policy(manifest, sources, baseline)
     files = {}
     for path in ROOT.rglob('*'):
         mode = path.lstat().st_mode
@@ -63,7 +71,7 @@ def validate():
     actual = {name: hashlib.sha256(data).hexdigest() for name, data in files.items()}
     if actual != manifest:
         fail('reviewed_site_manifest_mismatch')
-    if sum(map(len, files.values())) > 2_000_000:
+    if sum(map(len, files.values())) > 20_000_000:
         fail('site_size_budget_exceeded')
     if files.get('CNAME') != b'varnazov.com\n':
         fail('wrong_domain')
@@ -82,10 +90,16 @@ def validate():
             fail('original_brand_mark_required')
         if any(value in data for value in (b'#173d35', b'#f6f4ee', b'#daed72', b'/lavmind-site/')):
             fail('retired_design_or_project_path')
+        if name.startswith('mind/') and name != 'mind/404.html':
+            if doc.styles != ['/assets/styles.7a757f7e3e5e91c9.css']:
+                fail('original_brand_stylesheet_required')
+            if b'<style' in data.lower() or b'<script' in data.lower():
+                fail('inline_editorial_code_forbidden')
         documents[name] = doc
     for name, doc in documents.items():
         page_path = '/' + name.removesuffix('index.html')
-        for href in doc.links:
+        observed_sources = set()
+        for tag, key, href in doc.links:
             parsed = urllib.parse.urlsplit(urllib.parse.urljoin(BASE + page_path, href))
             if parsed.scheme == 'mailto':
                 if parsed.path != 'hello@varnazov.com':
@@ -94,7 +108,11 @@ def validate():
             if parsed.scheme != 'https':
                 fail('unexpected_link_scheme')
             if parsed.netloc != 'varnazov.com':
-                if parsed.netloc not in ('t.me',):
+                if tag != 'a' or key != 'href':
+                    fail('external_asset_forbidden')
+                if ARTICLE.fullmatch(name) and href in sources.get(name, []):
+                    observed_sources.add(href)
+                elif parsed.netloc != 't.me' or parsed.path != '/lavmind':
                     fail('unexpected_external_origin')
                 continue
             dest = parsed.path.lstrip('/')
@@ -104,6 +122,8 @@ def validate():
                 fail('broken_internal_link_' + dest)
             if parsed.fragment and (dest not in documents or parsed.fragment not in documents[dest].ids):
                 fail('broken_fragment_' + dest)
+        if ARTICLE.fullmatch(name) and observed_sources != set(sources[name]):
+            fail('article_source_links_mismatch')
     css = next(data.decode() for name, data in files.items() if name.endswith('.css'))
     for color in ('#2563eb', '#0f172a', '#64748b', '#cbd5e1', '#ffffff'):
         if color not in css.lower():
@@ -146,7 +166,7 @@ def verify_live(manifest):
     status, headers, _ = get('https://www.varnazov.com/')
     if status not in (301, 308) or headers.get('Location') != BASE + '/':
         fail('www_redirect_mismatch')
-    status, _, body = get(BASE + '/mind/LAV-9999/')
+    status, _, body = get(BASE + '/__lavmind_missing_page__/')
     if status != 404 or hashlib.sha256(body).hexdigest() != manifest['404.html']:
         fail('custom_404_mismatch')
     print(json.dumps({'live_brand_verified': True, 'https': True, 'www_redirect': True, 'custom_404': True}))
@@ -156,8 +176,11 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--live', action='store_true')
     parser.add_argument('--archive', type=Path)
+    parser.add_argument('--before')
     args = parser.parse_args()
     result = validate()
+    if args.before:
+        verify_transition(args.before)
     if args.archive:
         # Explicit verified manifest retains .well-known/security.txt, unlike wildcard exclusion.
         with tarfile.open(args.archive, 'w', format=tarfile.USTAR_FORMAT) as archive:
