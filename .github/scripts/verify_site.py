@@ -13,10 +13,11 @@ import urllib.request
 from html.parser import HTMLParser
 from pathlib import Path
 
-from release_policy import ARTICLE, policy, verify_transition
+from release_policy import ARTICLE, COVER, COVER_NAME, MAX_COVER_BYTES, policy, verify_transition
 
 BASE = 'https://varnazov.com'
 ROOT = Path('site')
+PNG_HEADER = b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR'
 
 
 def fail(reason):
@@ -31,6 +32,7 @@ class Document(HTMLParser):
         self.canonical = None
         self.logos = []
         self.styles = []
+        self.covers = []
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
@@ -49,13 +51,32 @@ class Document(HTMLParser):
                 self.links.append((tag, key, attrs[key]))
         if tag == 'link' and attrs.get('rel') == 'stylesheet':
             self.styles.append(attrs.get('href'))
-        if tag == 'img' and 'brand-mark' in attrs.get('class', '').split():
-            self.logos.append(attrs.get('src'))
+        if tag == 'img':
+            classes = attrs.get('class', '').split()
+            if 'brand-mark' in classes:
+                self.logos.append(attrs.get('src'))
+            if 'editorial-cover' in classes:
+                self.covers.append((attrs.get('src'), attrs.get('alt')))
+
+
+def cover_bytes_valid(data):
+    return 45 <= len(data) <= MAX_COVER_BYTES and data.startswith(PNG_HEADER)
+
+
+def validate_cover_markup(name, document, files):
+    if ARTICLE.fullmatch(name) and name.removesuffix('index.html') + COVER_NAME in files:
+        if len(document.covers) != 1:
+            fail('one_article_cover_required')
+        src, alt = document.covers[0]
+        if src != COVER_NAME or not alt or not alt.strip():
+            fail('article_cover_path_or_alt_invalid')
+    elif document.covers:
+        fail('unexpected_article_cover')
 
 
 def validate():
     manifest = json.loads(Path('.github/site-manifest.json').read_text())
-    if ROOT.is_symlink() or not ROOT.is_dir() or not 1 <= len(manifest) <= 1000:
+    if ROOT.is_symlink() or not ROOT.is_dir() or not 1 <= len(manifest) <= 2_000:
         fail('invalid_site_or_manifest')
     baseline = json.loads(Path('.github/brand-baseline.json').read_text())
     sources = json.loads(Path('.github/article-sources.json').read_text())
@@ -71,8 +92,16 @@ def validate():
     actual = {name: hashlib.sha256(data).hexdigest() for name, data in files.items()}
     if actual != manifest:
         fail('reviewed_site_manifest_mismatch')
-    if sum(map(len, files.values())) > 20_000_000:
+    # Allow for daily artwork while retaining the existing budget for site content.
+    covers = {name: data for name, data in files.items() if COVER.fullmatch(name)}
+    if len(files) - len(covers) > 1_000:
+        fail('site_file_count_budget_exceeded')
+    if any(not cover_bytes_valid(data) for data in covers.values()):
+        fail('invalid_public_cover_png')
+    if sum(len(data) for name, data in files.items() if name not in covers) > 20_000_000:
         fail('site_size_budget_exceeded')
+    if sum(map(len, covers.values())) > 500_000_000:
+        fail('cover_archive_size_budget_exceeded')
     if files.get('CNAME') != b'varnazov.com\n':
         fail('wrong_domain')
     documents = {}
@@ -95,6 +124,7 @@ def validate():
                 fail('original_brand_stylesheet_required')
             if b'<style' in data.lower() or b'<script' in data.lower():
                 fail('inline_editorial_code_forbidden')
+        validate_cover_markup(name, doc, files)
         documents[name] = doc
     for name, doc in documents.items():
         page_path = '/' + name.removesuffix('index.html')
@@ -120,6 +150,10 @@ def validate():
                 dest += 'index.html'
             if dest not in files:
                 fail('broken_internal_link_' + dest)
+            if COVER.fullmatch(dest) and (
+                dest != name.removesuffix('index.html') + COVER_NAME or (tag, key) != ('img', 'src')
+            ):
+                fail('cover_must_belong_to_its_article')
             if parsed.fragment and (dest not in documents or parsed.fragment not in documents[dest].ids):
                 fail('broken_fragment_' + dest)
         if ARTICLE.fullmatch(name) and observed_sources != set(sources[name]):
@@ -140,13 +174,13 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
-def get(url):
+def get(url, max_bytes=2_000_000):
     request = urllib.request.Request(url, headers={'Cache-Control': 'no-cache', 'User-Agent': 'LAV-brand-verifier'})
     try:
         with urllib.request.build_opener(NoRedirect()).open(request, timeout=15) as response:
-            return response.status, response.headers, response.read(2_000_001)
+            return response.status, response.headers, response.read(max_bytes + 1)
     except urllib.error.HTTPError as error:
-        return error.code, error.headers, error.read(2_000_001)
+        return error.code, error.headers, error.read(max_bytes + 1)
 
 
 def verify_live(manifest):
@@ -154,8 +188,10 @@ def verify_live(manifest):
     for attempt in range(10):
         for name, digest in list(remaining.items()):
             path = '/' + name.removesuffix('index.html')
-            status, headers, data = get(BASE + path)
-            if status == 200 and hashlib.sha256(data).hexdigest() == digest:
+            cover = COVER.fullmatch(name)
+            status, headers, data = get(BASE + path, MAX_COVER_BYTES if cover else 2_000_000)
+            if (status == 200 and (not cover or headers.get_content_type() == 'image/png')
+                    and hashlib.sha256(data).hexdigest() == digest):
                 print(json.dumps({'path': path, 'status': status, 'sha256_exact': True}))
                 del remaining[name]
         if not remaining:
