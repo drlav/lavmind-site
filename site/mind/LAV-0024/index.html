@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src &#39;none&#39;; base-uri &#39;none&#39;; form-action &#39;none&#39;; object-src &#39;none&#39;; script-src &#39;none&#39;; style-src &#39;self&#39;; img-src &#39;self&#39;; font-src &#39;self&#39;; connect-src &#39;self&#39;; media-src &#39;none&#39;; frame-src &#39;none&#39;; worker-src &#39;none&#39;; manifest-src &#39;none&#39;">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="index,follow">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#ffffff">
+  <title>AlphaFold 3: как компьютер предполагает расположение молекул — LAV</title>
+  <meta name="description" content="AlphaFold 3 строит модели того, как биологические молекулы располагаются рядом. В тестах авторов он превзошёл ряд других методов, но допускает структурные ошибки и не заменяет эксперимент.">
+  
+  <link rel="canonical" href="https://varnazov.com/mind/LAV-0024/">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="ru_RU">
+  <meta property="og:site_name" content="LAV">
+  <meta property="og:title" content="AlphaFold 3: как компьютер предполагает расположение молекул — LAV">
+  <meta property="og:description" content="AlphaFold 3 строит модели того, как биологические молекулы располагаются рядом. В тестах авторов он превзошёл ряд других методов, но допускает структурные ошибки и не заменяет эксперимент.">
+  <meta property="og:url" content="https://varnazov.com/mind/LAV-0024/">
+  <meta property="og:image" content="https://varnazov.com/assets/og.9cd349de22f0d531.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="LAV — Инновации и консалтинг">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="AlphaFold 3: как компьютер предполагает расположение молекул — LAV">
+  <meta name="twitter:description" content="AlphaFold 3 строит модели того, как биологические молекулы располагаются рядом. В тестах авторов он превзошёл ряд других методов, но допускает структурные ошибки и не заменяет эксперимент.">
+  <meta name="twitter:image" content="https://varnazov.com/assets/og.9cd349de22f0d531.png">
+  <meta name="twitter:image:alt" content="LAV — Инновации и консалтинг">
+  <link rel="icon" href="/favicon.png" type="image/png" sizes="64x64">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="preload" href="/assets/inter-cyrillic.71d5ee93cc1e9f1d.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/manrope-cyrillic.c268b459a9329e59.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/assets/styles.7a757f7e3e5e91c9.css">
+  
+</head>
+<body id="top">
+  <a class="skip-link" href="#main">Перейти к содержанию</a>
+  <div class="container">
+    <header class="site-header">
+      <a class="brand" href="/"><img class="brand-mark" src="/assets/brand-mark.a3c49823f5a9727a.png" width="746" height="215" alt="LAV"><span class="tagline">Инновации и консалтинг</span></a>
+      <nav aria-label="Основная навигация"><ul class="nav-list"><li><a href="/#services">Экспертиза</a></li><li><a href="/#approach">Подход</a></li><li><a href="/#contact">Контакты</a></li><li><a href="/mind/">LAVMind</a></li></ul></nav>
+      <a class="header-contact" href="mailto:hello@varnazov.com">Обсудить задачу <span class="arrow" aria-hidden="true">↗</span></a>
+    </header>
+  </div>
+  <main id="main" tabindex="-1"><article class="document container"><p class="meta">Наука по сути · LAV-0024</p><h1>AlphaFold 3: как компьютер предполагает расположение молекул</h1><p>AlphaFold 3 строит модели того, как биологические молекулы располагаются рядом. В тестах авторов он превзошёл ряд других методов, но допускает структурные ошибки и не заменяет эксперимент.</p><p class="meta">Лев Варназов · Проверка источников: 2026-12-13</p><figure><img class="editorial-cover" src="telegram-image.png" alt="Схематичный белок и небольшая молекула: рядом показаны предложенное компьютером положение молекулы и его проверка относительно экспериментальной структуры." width="1536" height="1024" decoding="async"><figcaption>Иллюстрация — условная схема.</figcaption></figure><article><div class="text"><p>Белки, ДНК и другие молекулы в клетке работают вместе. Чтобы понять, как они взаимодействуют, учёным полезно знать, какие части молекул находятся рядом. Экспериментально определить такое расположение непросто. AlphaFold 3 предлагает способ построить его компьютерную версию — гипотезу, которую затем можно проверить.</p><p>Авторы обучили модель предсказывать совместную пространственную структуру разных молекул: например, белка и небольшой молекулы, которая может с ним связываться. Модель получает описание участников, в том числе последовательность звеньев белка. Затем она начинает со случайного расположения атомов и много раз уточняет его, пока не получит структуру. Так работает диффузионный метод: при обучении система учится восстанавливать расположение атомов по зашумлённым данным.</p><p>Это немного похоже на восстановление размытой фотографии по опыту просмотра других снимков. Но аналогия неполна: модель не получает фотографию искомого комплекса и может построить убедительно выглядящую, но неверную структуру.</p><p>Чтобы оценить предсказания, авторы сравнили их с экспериментально определёнными структурами. Один из тестов, PoseBusters версии 1, содержал 428 структур комплексов белка с малой молекулой. Успехом считали положение малой молекулы с ошибкой менее 2 ангстрем после совмещения соответствующего участка белка; ангстрем — одна десятимиллиардная метра. Авторы сообщили, что в этом сравнении AlphaFold 3 превосходил несколько других методов, включая Vina. При этом условия различались: некоторые методы сравнения получали сведения об экспериментально определённом участке связывания, а AlphaFold 3 — нет. Численные доли успешных предсказаний для этого сравнения в доступном текстовом извлечении не приведены, поэтому точно указать размер преимущества здесь нельзя.</p><p>Другой результат показывает границу метода. В PoseBusters у 4,4% предсказаний обнаружили ошибку хиральности: атомы оказались расположены как неверный зеркальный вариант молекулы. Это доля для конкретного теста и конкретного типа ошибки, а не общая доля всех неверных ответов. Модель также иногда помещала атомы друг на друга и могла приписать упорядоченную форму участку, который на самом деле не имеет постоянной структуры.</p><p>Молекулы движутся и меняют форму. AlphaFold 3 в основном предсказывает статическую структуру, а несколько запущенных вариантов не воспроизводят полный набор состояний молекулы в растворе. В одном примере модель предсказала закрытую форму белка и с присоединённой молекулой, и без неё, хотя экспериментальные структуры показывали разные состояния. Для некоторых задач, особенно связанных с антителами, получение более точного результата требовало большого числа запусков и дополнительных вычислений.</p><p>Авторы интерпретируют результаты как свидетельство того, что одной системе можно поручить моделирование широкого круга молекулярных комплексов. Это вывод разработчиков на основе проведённых ими сравнений. Отдельное независимое повторение AlphaFold 3 в предоставленных материалах не подтверждено. У большинства авторов раскрыты коммерческие интересы, а связанные с ними организации подали патентные заявки.</p><p>Редакционная гипотеза о возможной пользе: такие предсказания могут помочь исследователям выбрать, какие варианты расположения молекул проверять в лаборатории. Если это сработает в конкретной задаче, учёным, возможно, придётся проверять меньше вариантов. Но крупное будущее влияние пока остаётся гипотезой: работа не измеряла ускорение разработки лекарств и не доказывает, что предсказанное вещество безопасно или лечит болезнь. До практического применения нужны экспериментальная проверка структур и, для потенциального лекарства, дальнейшие испытания.</p><p>Вывод усилило бы независимое сравнение предсказаний с новыми экспериментальными структурами, заранее не использованными при обучении, для разных типов комплексов. Если на таких данных точность окажется заметно хуже заявленной, это ограничит ожидания от метода.</p><p>Первоисточник: Josh Abramson, Jonas Adler, Jack Dunger и соавторы. Accurate structure prediction of biomolecular interactions with AlphaFold 3. Nature, 2024, рецензированная статья: https://www.nature.com/articles/s41586-024-07487-w. DOI: 10.1038/s41586-024-07487-w. Дополнение от 27 ноября 2024 года сообщает о выпуске кода для получения предсказаний: https://www.nature.com/articles/s41586-024-08416-7.</p></div></article><h2>Источники</h2><ol><li><a href="https://www.nature.com/articles/s41586-024-07487-w">Источник 1</a></li><li><a href="https://www.nature.com/articles/s41586-024-08416-7">Источник 2</a></li><li><a href="https://static-content.springer.com/esm/art%3A10.1038%2Fs41586-024-07487-w/MediaObjects/41586_2024_7487_MOESM1_ESM.pdf">Источник 3</a></li><li><a href="https://crossmark.crossref.org/dialog/?doi=10.1038/s41586-024-07487-w">Источник 4</a></li><li><a href="https://api.crossref.org/works/10.1038/s41586-024-07487-w">Источник 5</a></li></ol><p><a href="/mind/">В библиотеку LAVMind</a></p></article></main>
+  <footer class="site-footer"><div class="container">
+    <div class="footer-top"><a class="brand" href="/"><img class="brand-mark" src="/assets/brand-mark.a3c49823f5a9727a.png" width="746" height="215" alt="LAV"></a><p class="footer-note">Технологии / Экспертиза / Устойчивая ценность</p></div>
+    <div class="footer-bottom"><p>© 2026 ИП Варназов Лев Александрович</p><div class="footer-links"><a href="/privacy/">Конфиденциальность</a><a href="#top">Наверх ↑</a></div></div>
+  </div></footer>
+</body>
+</html>
